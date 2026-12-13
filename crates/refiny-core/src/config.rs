@@ -15,7 +15,6 @@ pub const DEFAULT_BASE_URL: &str = "https://api.openai.com/v1";
 pub const DEFAULT_MODEL: &str = "gpt-4o-mini";
 pub const DEFAULT_API_KEY_ENV: &str = "REFINY_API_KEY";
 pub const DEFAULT_TIMEOUT_MS: u64 = 20_000;
-pub const DEFAULT_MASCOT: &str = "corgi";
 
 /// A named system prompt the user can switch to.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -34,7 +33,6 @@ pub struct Config {
     pub prompt: String,
     pub preserve: Vec<String>,
     pub timeout_ms: u64,
-    pub mascot: String,
     /// Name of the active entry in [`Config::prompts`]. Empty means [`Config::prompt`].
     pub active_prompt: String,
     /// True once the user has saved settings at least once.
@@ -62,7 +60,6 @@ impl Default for Config {
             prompt: String::new(),
             preserve: Vec::new(),
             timeout_ms: DEFAULT_TIMEOUT_MS,
-            mascot: DEFAULT_MASCOT.to_string(),
             active_prompt: String::new(),
             setup_complete: false,
             provider: ProviderConfig::default(),
@@ -380,5 +377,32 @@ api_key_env = "REFINY_API_KEY"
         assert!(config.prompts.is_empty());
         assert!(config.active_prompt.is_empty());
         assert_eq!(config.prompt_template(), "");
+    }
+
+    #[test]
+    fn config_with_removed_mascot_key_still_loads() {
+        let dir = temp_dir();
+        let path = dir.path().join("config.toml");
+        // A file written by 0.0.1 still carries the removed `mascot` key.
+        fs::write(
+            &path,
+            r#"
+hotkey = "CommandOrControl+Alt+P"
+mascot = "corgi"
+
+[provider]
+base_url = "https://api.openai.com/v1"
+model = "gpt-4o-mini"
+api_key_env = "REFINY_API_KEY"
+"#,
+        )
+        .unwrap();
+
+        let config = Config::load(&path).unwrap();
+
+        assert_eq!(config.hotkey, DEFAULT_HOTKEY);
+        // Saving drops the dead key instead of carrying it forward.
+        config.save(&path).unwrap();
+        assert!(!fs::read_to_string(&path).unwrap().contains("mascot"));
     }
 }

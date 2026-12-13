@@ -42,7 +42,6 @@ hotkey = "CommandOrControl+Alt+P"
 prompt = ""
 preserve = []
 timeout_ms = 20000
-mascot = "corgi"
 active_prompt = ""
 
 [provider]
@@ -55,7 +54,6 @@ api_key_env = "REFINY_API_KEY"
 - `prompt` is the default system prompt. Empty means the built-in default in `crates/refiny-core/src/prompt.rs`.
 - `preserve` holds terms to keep exactly as written. Blank and duplicate entries are dropped before the list is appended to the prompt.
 - `timeout_ms` bounds the provider request.
-- `mascot` is accepted and passed to the frontend, but nothing reads it. The pill always shows the same creature.
 - `provider.base_url` takes any endpoint with the `POST {base_url}/chat/completions` shape. Point it at Ollama or LM Studio to keep text on your machine.
 - `provider.api_key_env` names an environment variable, not a value. It is a fallback for when no key is stored.
 - `prompts` holds named prompt templates and `active_prompt` names the one in use. The tray menu switches between them. An empty or unknown name uses `prompt`.
