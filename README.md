@@ -15,7 +15,7 @@ Refiny is a tray application. It reads the selected text through a clipboard rou
 
 If capture or the provider call fails, the text stays as it was and the clipboard is put back afterwards.
 
-The settings window is the way in. It has four tabs: **Provider** (presets for OpenAI, OpenRouter, Ollama, and LM Studio that fill the URL and model, editable fields, and a connection test), **Hotkey** (changes take effect immediately and keep the old shortcut if the new one is taken), **Prompts** (the default prompt, the preservation list, and named presets you can switch from the tray), and **Playground** (sends text through the same pipeline as the hotkey). Closing the window leaves Refiny in the tray; **Quit** in the tray menu exits.
+The settings window is the way in. It has four tabs: **Provider** (presets for OpenAI, OpenRouter, Google AI Studio, Ollama, and LM Studio that fill the URL and model, editable fields, and a connection test), **Hotkey** (changes take effect immediately and keep the old shortcut if the new one is taken), **Prompts** (the default prompt, the preservation list, and named presets you can switch from the tray), and **Playground** (sends text through the same pipeline as the hotkey). Closing the window leaves Refiny in the tray; **Quit** in the tray menu exits.
 
 ## Platform status
 
@@ -33,7 +33,7 @@ The interaction depends on a global hotkey, synthetic copy and paste, and a clip
 
 Everything is set from the settings window: provider, key, hotkey, prompts, and the preservation list. A save applies to the next polish action without a restart.
 
-The window has four tabs. **Provider** has presets for OpenAI, OpenRouter, Ollama, and LM Studio that fill the URL and model, plus editable fields and a connection test. **Hotkey** changes the shortcut in place and keeps the old one if the new one is taken. **Prompts** edits the default prompt, the preservation list, and named presets. **Playground** sends text through the same pipeline as the hotkey.
+The window has four tabs. **Provider** has presets for OpenAI, OpenRouter, Google AI Studio, Ollama, and LM Studio that fill the URL and model, plus editable fields and a connection test. **Hotkey** changes the shortcut in place and keeps the old one if the new one is taken. **Prompts** edits the default prompt, the preservation list, and named presets. **Playground** sends text through the same pipeline as the hotkey.
 
 Refiny still reads `config.toml` from Tauri's app config directory for the identifier `dev.refiny.app`. On Windows that is `%APPDATA%\dev.refiny.app\config.toml`; the window shows the resolved path. The file is created with defaults on first launch:
 

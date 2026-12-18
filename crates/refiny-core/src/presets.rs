@@ -19,6 +19,11 @@ pub struct ProviderPreset {
     pub key_optional: bool,
     /// Shown under the form to explain what the preset assumes.
     pub note: &'static str,
+    /// The env var this preset prefers for its key, when it has one.
+    ///
+    /// Selected only when the saved `api_key_env` is empty or still the
+    /// default; a customised value is preserved. `None` keeps the default.
+    pub api_key_env: Option<&'static str>,
 }
 
 /// Everything the settings window needs to render the provider picker.
@@ -30,6 +35,7 @@ pub const PRESETS: &[ProviderPreset] = &[
         model: DEFAULT_MODEL,
         key_optional: false,
         note: "A hosted key is required.",
+        api_key_env: None,
     },
     ProviderPreset {
         id: "openrouter",
@@ -38,6 +44,27 @@ pub const PRESETS: &[ProviderPreset] = &[
         model: "openai/gpt-4o-mini",
         key_optional: false,
         note: "A hosted key is required.",
+        api_key_env: None,
+    },
+    ProviderPreset {
+        // Google AI Studio's OpenAI-compatible endpoint: the same
+        // chat-completions shape (ADR-0003), under a /v1beta/openai path.
+        id: "google-ai-studio-flash-lite",
+        name: "Google AI Studio - 3.5 Flash-Lite",
+        base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
+        model: "gemini-3.5-flash-lite",
+        key_optional: false,
+        note: "A Google AI Studio API key is required.",
+        api_key_env: Some("GEMINI_API_KEY"),
+    },
+    ProviderPreset {
+        id: "google-ai-studio-hydrogen",
+        name: "Google AI Studio - 4 Hydrogen",
+        base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
+        model: "gemini-4-hydrogen",
+        key_optional: false,
+        note: "A Google AI Studio API key is required.",
+        api_key_env: Some("GEMINI_API_KEY"),
     },
     ProviderPreset {
         id: "ollama",
@@ -46,6 +73,7 @@ pub const PRESETS: &[ProviderPreset] = &[
         model: "llama3.2",
         key_optional: true,
         note: "Runs on this machine. No key needed; pull the model first.",
+        api_key_env: None,
     },
     ProviderPreset {
         id: "lmstudio",
@@ -54,6 +82,7 @@ pub const PRESETS: &[ProviderPreset] = &[
         model: "local-model",
         key_optional: true,
         note: "Runs on this machine. No key needed; load the model first.",
+        api_key_env: None,
     },
 ];
 
@@ -77,14 +106,19 @@ pub fn matching(base_url: &str, model: &str) -> Option<&'static ProviderPreset> 
 
 /// The defaults a new preset selection should write.
 ///
-/// `api_key_env` is preserved rather than reset: the user may have pointed it
-/// at a variable that already exists in their environment.
+/// A customised `api_key_env` is preserved rather than reset: the user may
+/// have pointed it at a variable that already exists in their environment.
+/// An empty or still-default value instead takes the preset's preferred env
+/// var (for example `GEMINI_API_KEY` for Google AI Studio), falling back to
+/// the default when the preset has no preference.
 pub fn apply(preset: &ProviderPreset, api_key_env: &str) -> crate::config::ProviderConfig {
+    let current = api_key_env.trim();
+    let fallback = preset.api_key_env.unwrap_or(DEFAULT_API_KEY_ENV);
     crate::config::ProviderConfig {
         base_url: preset.base_url.to_string(),
         model: preset.model.to_string(),
-        api_key_env: if api_key_env.trim().is_empty() {
-            DEFAULT_API_KEY_ENV.to_string()
+        api_key_env: if current.is_empty() || current == DEFAULT_API_KEY_ENV {
+            fallback.to_string()
         } else {
             api_key_env.to_string()
         },
@@ -175,8 +209,15 @@ mod tests {
     #[test]
     fn every_preset_has_a_usable_url_and_model() {
         for preset in PRESETS {
-            assert!(preset.base_url.starts_with("http"), "{}", preset.id);
-            assert!(preset.base_url.ends_with("/v1"), "{}", preset.id);
+            // Not every endpoint ends in /v1 (Google AI Studio ends in
+            // /v1beta/openai), so the real invariant is an http(s) URL with
+            // no trailing slash - the client appends /chat/completions.
+            assert!(
+                preset.base_url.starts_with("http://") || preset.base_url.starts_with("https://"),
+                "{}",
+                preset.id
+            );
+            assert!(!preset.base_url.ends_with('/'), "{}", preset.id);
             assert!(!preset.model.trim().is_empty(), "{}", preset.id);
             assert!(!preset.name.trim().is_empty(), "{}", preset.id);
         }
@@ -230,6 +271,52 @@ mod tests {
 
         let fresh = apply(preset("openai").unwrap(), "  ");
         assert_eq!(fresh.api_key_env, DEFAULT_API_KEY_ENV);
+    }
+
+    #[test]
+    fn google_ai_studio_presets_use_the_openai_compatible_endpoint() {
+        for (id, model) in [
+            ("google-ai-studio-flash-lite", "gemini-3.5-flash-lite"),
+            ("google-ai-studio-hydrogen", "gemini-4-hydrogen"),
+        ] {
+            let preset = preset(id).unwrap();
+            assert_eq!(
+                preset.base_url, "https://generativelanguage.googleapis.com/v1beta/openai",
+                "{id}"
+            );
+            assert_eq!(preset.model, model, "{id}");
+            assert!(!preset.key_optional, "{id}");
+            assert!(preset.note.contains("Google AI Studio"), "{id}");
+            assert_eq!(preset.api_key_env, Some("GEMINI_API_KEY"), "{id}");
+            // A saved AI Studio config preselects its preset again.
+            assert_eq!(
+                matching(preset.base_url, preset.model).map(|p| p.id),
+                Some(id),
+                "{id}"
+            );
+        }
+    }
+
+    #[test]
+    fn applying_an_ai_studio_preset_sets_gemini_api_key_unless_customised() {
+        let ai_studio = preset("google-ai-studio-flash-lite").unwrap();
+
+        // Empty or still-default env takes the preset's preferred var.
+        assert_eq!(apply(ai_studio, "").api_key_env, "GEMINI_API_KEY");
+        assert_eq!(
+            apply(ai_studio, DEFAULT_API_KEY_ENV).api_key_env,
+            "GEMINI_API_KEY"
+        );
+        // A customised env var is preserved.
+        assert_eq!(
+            apply(ai_studio, "MY_GEMINI_KEY").api_key_env,
+            "MY_GEMINI_KEY"
+        );
+        // Presets without a preference keep the default behaviour.
+        assert_eq!(
+            apply(preset("openai").unwrap(), DEFAULT_API_KEY_ENV).api_key_env,
+            DEFAULT_API_KEY_ENV
+        );
     }
 
     #[test]

@@ -209,6 +209,13 @@ function markActivePreset() {
 function applyPreset(preset) {
   els.baseUrl.value = preset.base_url;
   els.model.value = preset.model;
+  // A preset with a preferred key env (Google AI Studio -> GEMINI_API_KEY)
+  // fills it only over an empty or still-default value; a customised env
+  // var is preserved. "REFINY_API_KEY" mirrors DEFAULT_API_KEY_ENV.
+  const envName = els.apiKeyEnv.value.trim();
+  if (preset.api_key_env && (envName === "" || envName === "REFINY_API_KEY")) {
+    els.apiKeyEnv.value = preset.api_key_env;
+  }
   // The fields stay authoritative: selecting a preset only fills them.
   current = { ...current, matched_preset: preset.id };
   markActivePreset();
