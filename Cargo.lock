@@ -3739,6 +3739,7 @@ dependencies = [
  "arboard",
  "device_query",
  "enigo",
+ "httpmock",
  "keyring",
  "refiny-core",
  "serde",

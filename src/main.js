@@ -373,6 +373,7 @@ async function testProvider() {
       form: {
         base_url: els.baseUrl.value,
         model: els.model.value,
+        api_key_env: els.apiKeyEnv.value,
         api_key: els.apiKeyInput.value.trim() || null,
       },
     });
